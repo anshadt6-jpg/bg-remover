@@ -1,0 +1,551 @@
+﻿<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI പ്രോ ബാക്ക്ഗ്രൗണ്ട് റിമൂവർ</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 12px;
+            border: 1px solid rgba(99, 102, 241, 0.4);
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* അപ്‌ലോഡ് സെക്ഷൻ (Label ടാഗ് ഉപയോഗിച്ചത്) */
+        .upload-area {
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.4);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            user-select: none; /* ടെക്സ്റ്റ് സെലക്ട് ആകാതിരിക്കാൻ */
+        }
+
+        .upload-area:hover, .upload-area.drag-active {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            color: var(--text-sub);
+            pointer-events: none;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            pointer-events: none;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            pointer-events: none;
+        }
+
+        /* Input hidden ആണ്, Label ഇതിനെ ട്രിഗർ ചെയ്യും */
+        #fileInput {
+            display: none;
+        }
+
+        .processing-status {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 2rem;
+            width: 100%;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid var(--text-sub);
+            border-bottom-color: var(--primary);
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            max-width: 400px;
+            height: 6px;
+            background: var(--bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--gradient);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result-container {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .image-compare {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            margin-top: 2rem;
+            width: 100%;
+        }
+
+        .image-card {
+            background: var(--bg-card);
+            padding: 1rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 300px;
+            max-width: 500px;
+        }
+
+        .image-card h3 {
+            margin-bottom: 1rem;
+            color: var(--text-sub);
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .img-wrapper {
+            width: 100%;
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: 
+                linear-gradient(45deg, #2a2a2a 25%, transparent 25%), 
+                linear-gradient(-45deg, #2a2a2a 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #2a2a2a 75%), 
+                linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .img-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .btn-group {
+            margin-top: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            color: var(--text-main);
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-top: 10px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease forwards;
+            max-width: 300px;
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .image-compare {
+                flex-direction: column;
+            }
+            .upload-area {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <span>✨ AI Bg Remover</span>
+            <span class="badge">PRO</span>
+        </div>
+        <div style="font-size: 0.9rem; color: var(--text-sub;">
+            Offline • Secure
+        </div>
+    </header>
+
+    <main>
+        <!-- പ്രധാന മാറ്റം: ഇവിടെ label ടാഗ് ഉപയോഗിച്ചതുകൊണ്ട് ക്ലിക്ക് വർക്ക് ചെയ്യും -->
+        <label class="upload-area" id="dropZone" for="fileInput">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">ചിത്രം തിരഞ്ഞെടുക്കുക</div>
+            <div class="upload-subtext">ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ഡ്രാഗ് ചെയ്യുക</div>
+            <input type="file" id="fileInput" accept="image/*">
+        </label>
+
+        <div class="processing-status" id="processingStatus">
+            <span class="loader"></span>
+            <h3 id="statusText">AI മോഡൽ ലോഡ് ചെയ്യുന്നു...</h3>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p style="margin-top: 10px; font-size: 0.8rem; color: var(--text-sub);" id="subStatus">ആദ്യ ഉപയോഗത്തിന് കുറച്ച് സമയമെടുക്കും</p>
+        </div>
+
+        <div class="result-container" id="resultContainer">
+            <div class="image-compare">
+                <div class="image-card">
+                    <h3>യഥാർത്ഥ ചിത്രം</h3>
+                    <div class="img-wrapper">
+                        <img id="originalImage" src="" alt="Original">
+                    </div>
+                </div>
+                <div class="image-card">
+                    <h3 style="color: var(--primary);">റിസൾട്ട്</h3>
+                    <div class="img-wrapper">
+                        <img id="resultImage" src="" alt="No Background">
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="resetBtn">
+                    🔄 പുതിയ ചിത്രം
+                </button>
+                <button class="btn btn-primary" id="downloadBtn">
+                    ⬇️ ഡൗൺലോഡ്
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- esm.sh CDN ഉപയോഗിച്ചുള്ള ഇമ്പോർട്ട് -->
+    <script type="module">
+        import { removeBackground } from 'https://esm.sh/@imgly/background-removal@1.4.5';
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const processingStatus = document.getElementById('processingStatus');
+        const resultContainer = document.getElementById('resultContainer');
+        const originalImage = document.getElementById('originalImage');
+        const resultImage = document.getElementById('resultImage');
+        const statusText = document.getElementById('statusText');
+        const progressBar = document.getElementById('progressBar');
+        const subStatus = document.getElementById('subStatus');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let currentBlob = null;
+
+        // --- Event Listeners ---
+
+        // Drag & Drop (Label ടാഗിലും Drag & Drop വർക്ക് ചെയ്യും)
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault(); // ഇത് അനിവാര്യമാണ്
+            dropZone.classList.add('drag-active');
+        });
+
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            
+            // ഫയൽ ഇവിടെയുണ്ടോയെന്ന് പരിശോധിക്കുക
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files; // Input-ലേക്ക് ഫയൽ സെറ്റ് ചെയ്യുക
+                handleFile(files[0]);
+            }
+        });
+
+        // Input Change (ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുത്താൽ)
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            handleFile(file);
+        });
+
+        // Reset & Download
+        resetBtn.addEventListener('click', () => {
+            resetUI();
+            // Input ക്ലിയർ ചെയ്യാൻ ഇത് ആവശ്യമാണ്, അല്ലെങ്കിൽ ഒരേ ഫയൽ വീണ്ടും select ചെയ്യില്ല
+            fileInput.value = '';
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!currentBlob) return;
+            const url = URL.createObjectURL(currentBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'no-bg-image.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('ഡൗൺലോഡ് ആരംഭിച്ചു', 'success');
+        });
+
+        // --- Core Functions ---
+
+        function handleFile(file) {
+            if (!file) return;
+            
+            if (!file.type.startsWith('image/')) {
+                showToast('ദയവായി ചിത്രം മാത്രം തിരഞ്ഞെടുക്കുക', 'error');
+                return;
+            }
+
+            dropZone.style.display = 'none';
+            resultContainer.style.display = 'none';
+            processingStatus.style.display = 'flex';
+            
+            statusText.innerText = "AI മോഡൽ ലോഡ് ചെയ്യുന്നു...";
+            progressBar.style.width = "10%";
+            subStatus.innerText = "ഇന്റർനെറ്റ് കണക്ഷൻ ഉണ്ടെന്ന് ഉറപ്പുവരുത്തുക";
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+
+            processImage(file);
+        }
+
+        async function processImage(file) {
+            try {
+                statusText.innerText = "ചിത്രം പ്രോസസ്സ് ചെയ്യുന്നു...";
+                progressBar.style.width = "30%";
+                
+                const config = {
+                    progress: (key, current, total) => {
+                        const percentage = Math.round((current / total) * 100);
+                        if (key === 'compute:inference') {
+                            statusText.innerText = "പശ്ചാത്തലം നീക്കുന്നു...";
+                            progressBar.style.width = `${Math.max(40, percentage)}%`;
+                        } else if (key === 'fetch:model') {
+                            statusText.innerText = "AI ഡാറ്റാ ഡൗൺലോഡ്...";
+                            progressBar.style.width = `${Math.max(10, percentage / 2)}%`;
+                        }
+                    },
+                    debug: false
+                };
+
+                // AI പ്രോസസ്സിംഗ്
+                const blob = await removeBackground(file, config);
+                
+                currentBlob = blob;
+                const url = URL.createObjectURL(blob);
+                resultImage.src = url;
+                
+                statusText.innerText = "വിജയകരം!";
+                progressBar.style.width = "100%";
+                
+                setTimeout(() => {
+                    processingStatus.style.display = 'none';
+                    resultContainer.style.display = 'flex';
+                    showToast('ബാക്ക്ഗ്രൗണ്ട് നീക്കം ചെയ്തു', 'success');
+                }, 800);
+
+            } catch (error) {
+                console.error(error);
+                resetUI(); // പ്രോസസ്സിംഗ് തെറ്റായാൽ തിരികെ അപ്‌ലോഡ് സ്ക്രീനിലേക്ക്
+                
+                let msg = 'പ്രോസസ്സിംഗിൽ പിശക് സംഭവിച്ചു.';
+                if (error.message.includes('fetch')) {
+                    msg = 'AI മോഡൽ ഡൗൺലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് പരിശോധിക്കുക.';
+                }
+                showToast(msg, 'error');
+            }
+        }
+
+        function resetUI() {
+            dropZone.style.display = 'flex';
+            resultContainer.style.display = 'none';
+            processingStatus.style.display = 'none';
+            fileInput.value = '';
+            originalImage.src = '';
+            resultImage.src = '';
+            currentBlob = null;
+            progressBar.style.width = '0%';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let icon = type === 'success' ? '✅' : '⚠️';
+            toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
